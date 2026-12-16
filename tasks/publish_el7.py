@@ -15,6 +15,9 @@ import struct
 import subprocess
 import sys
 import tempfile
+import urllib.error
+import urllib.parse
+import urllib.request
 import xml.etree.ElementTree as ET
 
 
@@ -215,6 +218,14 @@ def render_installers(
     )
 
 
+def download(url, destination):
+    try:
+        with urllib.request.urlopen(url, timeout=60) as response, open(str(destination), "wb") as output:
+            shutil.copyfileobj(response, output)
+    except (urllib.error.URLError, OSError) as error:
+        raise ValueError("Unable to download {}: {}".format(url, error))
+
+
 def publish(
     el7_extended_support_agent_location, current_package_path, platform_tag,
     installer_template, repo_template, require_gpg_check=True,
@@ -241,12 +252,21 @@ def publish(
     if release_root.name != version:
         raise ValueError("Current package directory {} does not match PE {}.".format(release_root, version))
 
-    requested = Path(el7_extended_support_agent_location)
-    if not requested.is_absolute() or requested.suffix != ".rpm":
-        raise ValueError("el7_extended_support_agent_location must be an absolute RPM path on the target PE server.")
-    source = requested.resolve(strict=True)
-    if not source.is_file():
-        raise ValueError("el7_extended_support_agent_location must point to a regular file.")
+    location = el7_extended_support_agent_location
+    remote = re.match(r"https?://", location, re.IGNORECASE) is not None
+    if remote:
+        parsed = urllib.parse.urlparse(location)
+        if not parsed.hostname or not parsed.path.endswith(".rpm"):
+            raise ValueError("el7_extended_support_agent_location URL must be an http(s) URL ending in .rpm.")
+    else:
+        requested = Path(location)
+        if not requested.is_absolute() or requested.suffix != ".rpm":
+            raise ValueError(
+                "el7_extended_support_agent_location must be an absolute RPM path or an http(s) URL to an RPM."
+            )
+        source = requested.resolve(strict=True)
+        if not source.is_file():
+            raise ValueError("el7_extended_support_agent_location must point to a regular file.")
 
     if platform_tag != "el-7-x86_64":
         raise ValueError("The installer platform must be el-7-x86_64.")
@@ -255,7 +275,10 @@ def publish(
         bundle = Path(temporary) / "repo"
         bundle.mkdir(mode=0o755)
         candidate = bundle / "candidate.rpm"
-        shutil.copyfile(source, candidate)
+        if remote:
+            download(location, candidate)
+        else:
+            shutil.copyfile(source, candidate)
         candidate.chmod(0o644)
 
         if require_gpg_check:

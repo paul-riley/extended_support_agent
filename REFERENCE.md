@@ -26,7 +26,7 @@ Publish and activate the EL7 Puppet agent installer on the target PE server
 
 Data type: `String[1]`
 
-EL7 Extended Support Agent Location. Absolute path to the RPM on the target PE server.
+EL7 Extended Support Agent Location. Absolute path to the RPM on the target PE server, or an http(s) URL the server downloads it from.
 
 ##### `current_package_path`
 
@@ -74,9 +74,9 @@ The following parameters are available in the `extended_support_agent::publish_e
 
 ##### <a name="-extended_support_agent--publish_el7--el7_extended_support_agent_location"></a>`el7_extended_support_agent_location`
 
-Data type: `Pattern[/\A\/.+\.rpm\z/]`
+Data type: `Pattern[/\A(\/|https?:\/\/).+\.rpm\z/]`
 
-EL7 Extended Support Agent Location. Absolute path to the RPM on the target PE server.
+EL7 Extended Support Agent Location. Absolute path to the RPM on the target PE server, or an http(s) URL the server downloads it from.
 
 ##### <a name="-extended_support_agent--publish_el7--require_gpg_check"></a>`require_gpg_check`
 

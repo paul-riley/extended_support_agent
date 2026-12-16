@@ -112,6 +112,19 @@ class PublishEl7Test(unittest.TestCase):
         self.assertTrue((self.active / "repodata/repomd.xml").is_file())
         self.assertFalse(self.publish()["changed"])
 
+    def test_downloads_the_rpm_from_an_http_url(self):
+        url = "https://example.test/puppet-agent.rpm"
+        with patch.object(publisher, "download", side_effect=lambda u, d: Path(d).write_bytes(self.rpm.read_bytes())) as fetch:
+            result = publisher.publish(
+                el7_extended_support_agent_location=url,
+                current_package_path=str(self.current),
+                platform_tag=self.platform,
+                installer_template=templates["extended_support_agent::el7_installer_template"],
+                repo_template=templates["extended_support_agent::el7_repo_template"],
+            )
+        self.assertEqual(fetch.call_args[0][0], url)
+        self.assertTrue(result["changed"])
+
     def test_metadata_contains_consistent_checksums_and_package_details(self):
         result = self.publish(require_gpg_check=False)
         repository = Path(result["directory"])

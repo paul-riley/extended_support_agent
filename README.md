@@ -1,7 +1,7 @@
 # Extended Support Agent
 
 Run `extended_support_agent::publish_el7` in Puppet Enterprise 2026. Its required
-input, `el7_extended_support_agent_location`, is the full path to the EL7 x86_64 Puppet agent RPM on the target server.
+input, `el7_extended_support_agent_location`, is the full path to the EL7 x86_64 Puppet agent RPM on the target server, or an `http://` or `https://` URL to an RPM that the target server downloads.
 Supply this path when launching the plan. The task reads the build information from the RPM.
 
 ```sh
